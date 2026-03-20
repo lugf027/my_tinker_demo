@@ -1,5 +1,6 @@
 [versions]
-agp = "9.0.1"
+agp = "8.9.3"
+tinker = "1.9.15.1"
 junit = "4.13.2"
 junitVersion = "1.3.0"
 espressoCore = "3.7.0"
@@ -24,7 +25,12 @@ lifecycle-livedata-ktx = { group = "androidx.lifecycle", name = "lifecycle-lived
 lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycleViewmodelKtx" }
 navigation-fragment = { group = "androidx.navigation", name = "navigation-fragment", version.ref = "navigationFragment" }
 navigation-ui = { group = "androidx.navigation", name = "navigation-ui", version.ref = "navigationUi" }
+tinker-android-lib = { group = "com.tencent.tinker", name = "tinker-android-lib", version.ref = "tinker" }
+tinker-android-anno = { group = "com.tencent.tinker", name = "tinker-android-anno", version.ref = "tinker" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+# tinker-patch-gradle-plugin 未发布 Gradle Plugin Marker，
+# 通过 settings.gradle.kts 中 resolutionStrategy 重定向到真实 artifact，版本对齐 tinker
+tinker-patch = { id = "com.tencent.tinker.patch", version.ref = "tinker" }
 

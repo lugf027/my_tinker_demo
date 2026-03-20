@@ -2,7 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- 从外部存储读取补丁包所需权限（Android 6.0 以下） -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+
     <application
+            android:name=".MyApplication"
             android:allowBackup="true"
             android:dataExtractionRules="@xml/data_extraction_rules"
             android:fullBackupContent="@xml/backup_rules"
@@ -11,6 +15,7 @@
             android:roundIcon="@mipmap/ic_launcher_round"
             android:supportsRtl="true"
             android:theme="@style/Theme.MyTinkerDemo">
+
         <activity
                 android:name=".MainActivity"
                 android:exported="true"
@@ -20,10 +25,21 @@
                 tools:targetApi="24">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!--
+            Tinker 补丁合成 Service，运行于独立的 :tinker_patch 进程。
+            android:exported="false" 防止外部调用，android:process 隔离崩溃影响主进程。
+            tools:replace 覆盖 tinker-android-lib AAR 中自带的 process 声明。
+        -->
+        <service
+                android:name="com.tencent.tinker.lib.service.TinkerPatchService"
+                android:exported="false"
+                android:process=":tinker_patch"
+                tools:replace="android:process" />
+
     </application>
 
 </manifest>

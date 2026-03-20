@@ -1,0 +1,111 @@
+/**
+ * Tinker 补丁构建配置
+ *
+ * 使用方式：
+ *   1. 正常 assembleRelease 后，执行 ./gradlew tinkerBackup 备份 base APK
+ *   2. 修改下方 ext.baseApkDir 为备份目录名，例如 "2026-03-20_14-30"
+ *   3. 执行 ./gradlew tinkerPatchRelease 生成补丁包
+ */
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 【制作补丁时必填】将此值改为 bakApk/ 下对应的目录名，例如 "2026-03-20_14-30"
+// 首次编译（仅出 base APK）时保持空字符串即可，不影响正常构建
+// ─────────────────────────────────────────────────────────────────────────────
+ext.baseApkDir = ""
+
+// ── 辅助：根据 baseApkDir 计算路径；目录为空时返回 "" 跳过差分 ─────────────────
+def bakApkFile(String name) {
+    if (!ext.baseApkDir) return ""
+    return "${project.projectDir}/bakApk/${ext.baseApkDir}/${name}"
+}
+
+// ── Tinker 插件配置 ───────────────────────────────────────────────────────────
+tinkerPatch {
+    oldApk        = bakApkFile("app-release.apk")
+    ignoreWarning = false
+    useSign       = false
+
+    buildConfig {
+        applyMapping         = bakApkFile("app-release-mapping.txt")
+        applyResourceMapping = bakApkFile("app-release-R.txt")
+        // tinkerId 用于唯一标识 base APK，补丁只能应用于完全相同 tinkerId 的安装包
+        // 建议生产环境使用 git commit hash，此处使用 versionName 作为演示
+        tinkerId             = "${project.android.defaultConfig.versionName}"
+    }
+
+    dex {
+        dexMode = "jar"
+        pattern = ["classes*.dex"]
+        loader  = [
+            "com.tencent.tinker.loader.*",
+            "io.github.lugf027.mytinkerdemo.MyApplication"   // ★ 壳 Application 必须在此
+        ]
+    }
+
+    lib {
+        pattern = ["lib/*/*.so"]
+    }
+
+    res {
+        pattern       = ["res/*", "assets/*", "resources.arsc", "AndroidManifest.xml"]
+        ignoreChange  = [".png"]
+        largeModSize  = 100
+    }
+
+    packageConfig {
+        configField("patchMessage", "MyTinkerDemo patch")
+        configField("platform",     "all")
+        configField("patchVersion", "1.0")
+    }
+
+    sevenZip {
+        zipArtifact = "com.tencent.mm:SevenZip:1.1.10"
+    }
+}
+
+// ── 手动备份任务：assembleRelease 后执行此任务保存 base APK ───────────────────
+// 用法：./gradlew tinkerBackup
+tasks.register("tinkerBackup") {
+    group       = "tinker"
+    description = "Backup base APK / mapping / R.txt into app/bakApk/<timestamp>/ for later patch building."
+
+    doLast {
+        def dateTime  = new Date().format("yyyy-MM-dd_HH-mm")
+        def backupDir = file("${project.projectDir}/bakApk/${dateTime}")
+        backupDir.mkdirs()
+
+        // 备份 APK（release 产物默认路径）
+        def apkDir = file("${project.buildDir}/outputs/apk/release")
+        if (apkDir.exists()) {
+            apkDir.listFiles()?.each { f ->
+                if (f.name.endsWith(".apk")) {
+                    copy { from f; into backupDir; rename { "app-release.apk" } }
+                    println "[Tinker Backup] APK  → ${backupDir}/app-release.apk"
+                }
+            }
+        } else {
+            println "[Tinker Backup] WARN: release APK not found at ${apkDir}. Run assembleRelease first."
+        }
+
+        // 备份 mapping（开启混淆时存在）
+        def mappingFile = file("${project.buildDir}/outputs/mapping/release/mapping.txt")
+        if (mappingFile.exists()) {
+            copy { from mappingFile; into backupDir; rename { "app-release-mapping.txt" } }
+            println "[Tinker Backup] mapping → ${backupDir}/app-release-mapping.txt"
+        }
+
+        // 备份 R.txt（尝试多个 AGP 中间产物路径）
+        def rCandidates = [
+            "${project.buildDir}/intermediates/symbols/release/R.txt",
+            "${project.buildDir}/intermediates/symbol_list/release/R.txt",
+            "${project.buildDir}/intermediates/runtime_symbol_list/release/R.txt"
+        ]
+        def rFile = rCandidates.collect { file(it) }.find { it.exists() }
+        if (rFile) {
+            copy { from rFile; into backupDir; rename { "app-release-R.txt" } }
+            println "[Tinker Backup] R.txt → ${backupDir}/app-release-R.txt"
+        }
+
+        println "[Tinker Backup] Done. Set ext.baseApkDir = \"${dateTime}\" in tinker.gradle before building patch."
+    }
+}
