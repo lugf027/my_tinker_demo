@@ -7,4 +7,7 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <!-- Tinker patch ready badge -->
+    <color name="ready_badge_bg">#FFE8F5E9</color>
+    <color name="ready_badge_text">#FF2E7D32</color>
 </resources>

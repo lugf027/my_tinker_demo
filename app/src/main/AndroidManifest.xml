@@ -4,6 +4,8 @@
 
     <!-- 从外部存储读取补丁包所需权限（Android 6.0 以下） -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <!-- 下载远程补丁文件所需权限 -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
             android:name=".MyApplication"

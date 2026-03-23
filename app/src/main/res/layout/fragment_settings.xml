@@ -12,7 +12,7 @@
             android:layout_height="wrap_content"
             android:padding="16dp">
 
-        <!-- 标题 -->
+        <!-- ── 标题 ───────────────────────────────────────────────────── -->
         <TextView
                 android:id="@+id/text_title"
                 android:layout_width="0dp"
@@ -24,18 +24,15 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- 分割线 -->
-        <View
-                android:id="@+id/divider1"
-                android:layout_width="0dp"
-                android:layout_height="1dp"
+        <View android:id="@+id/divider1"
+                android:layout_width="0dp" android:layout_height="1dp"
                 android:layout_marginTop="8dp"
                 android:background="?attr/colorControlHighlight"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/text_title" />
 
-        <!-- 当前补丁状态 -->
+        <!-- ── 当前状态 ──────────────────────────────────────────────── -->
         <TextView
                 android:id="@+id/text_status_label"
                 android:layout_width="wrap_content"
@@ -59,7 +56,7 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/text_status_label"
-                tools:text="Tinker 已安装\n补丁已加载：true\n补丁目录：/data/data/..." />
+                tools:text="Tinker 已安装\n补丁已加载：true" />
 
         <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_refresh_status"
@@ -71,41 +68,66 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/text_patch_info" />
 
-        <!-- 分割线 -->
-        <View
-                android:id="@+id/divider2"
-                android:layout_width="0dp"
-                android:layout_height="1dp"
+        <View android:id="@+id/divider2"
+                android:layout_width="0dp" android:layout_height="1dp"
                 android:layout_marginTop="20dp"
                 android:background="?attr/colorControlHighlight"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/btn_refresh_status" />
 
-        <!-- 补丁路径 -->
+        <!-- ── 选择补丁来源 ───────────────────────────────────────────── -->
         <TextView
-                android:id="@+id/text_path_label"
+                android:id="@+id/text_source_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="补丁文件路径"
+                android:text="选择补丁来源"
                 android:textStyle="bold"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/divider2" />
 
+        <!-- 本地文件 / URL 两个选择按钮 -->
+        <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_pick_file"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:layout_marginEnd="6dp"
+                android:text="📂 从本地选择"
+                app:layout_constraintEnd_toStartOf="@id/btn_enter_url"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/text_source_label" />
+
+        <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_enter_url"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:layout_marginStart="6dp"
+                android:text="🔗 粘贴 URL"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toEndOf="@id/btn_pick_file"
+                app:layout_constraintTop_toBottomOf="@id/text_source_label" />
+
+        <!-- URL 输入框（默认隐藏，点击「粘贴 URL」后展开） -->
         <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/layout_patch_path"
+                android:id="@+id/layout_url_input"
                 style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:hint="patch_signed.apk 的绝对路径"
+                android:layout_marginTop="8dp"
+                android:hint="https://example.com/patch_signed.apk"
+                android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/text_path_label">
+                app:layout_constraintTop_toBottomOf="@id/btn_pick_file"
+                tools:visibility="visible">
 
             <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/edit_patch_path"
+                    android:id="@+id/edit_url"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:fontFamily="monospace"
@@ -114,19 +136,117 @@
 
         </com.google.android.material.textfield.TextInputLayout>
 
-        <TextView
-                android:id="@+id/text_path_hint"
+        <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_confirm_url"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="确认下载"
+                android:visibility="gone"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/layout_url_input"
+                tools:visibility="visible" />
+
+        <!-- 进度条（下载/拷贝中显示） -->
+        <ProgressBar
+                android:id="@+id/progress_loading"
+                style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="提示：可通过 adb push patch_signed.apk /sdcard/ 推送补丁"
-                android:textColor="?attr/colorControlNormal"
-                android:textSize="11sp"
+                android:layout_marginTop="8dp"
+                android:indeterminate="true"
+                android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/layout_patch_path" />
+                app:layout_constraintTop_toBottomOf="@id/btn_confirm_url"
+                tools:visibility="visible" />
 
-        <!-- 操作按钮组 -->
+        <!-- ── 补丁文件信息卡片 ─────────────────────────────────────── -->
+        <androidx.cardview.widget.CardView
+                android:id="@+id/card_patch_info"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:visibility="gone"
+                app:cardCornerRadius="8dp"
+                app:cardElevation="2dp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/progress_loading"
+                tools:visibility="visible">
+
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                <!-- 原始来源 -->
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="原始来源"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="?attr/colorControlNormal" />
+
+                <TextView
+                        android:id="@+id/text_source_path"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="monospace"
+                        android:textIsSelectable="true"
+                        android:textSize="12sp"
+                        tools:text="/sdcard/Downloads/patch_signed.apk" />
+
+                <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="?attr/colorControlHighlight" />
+
+                <!-- 缓存目录 -->
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="App 缓存路径"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="?attr/colorControlNormal" />
+
+                <TextView
+                        android:id="@+id/text_cached_path"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="monospace"
+                        android:textIsSelectable="true"
+                        android:textSize="12sp"
+                        tools:text="/data/user/0/io.github.../cache/patch_signed.apk" />
+
+                <!-- 就绪 badge -->
+                <TextView
+                        android:id="@+id/text_ready_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@color/ready_badge_bg"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:paddingTop="2dp"
+                        android:paddingBottom="2dp"
+                        android:text="✓ 已就绪，可应用补丁"
+                        android:textColor="@color/ready_badge_text"
+                        android:textSize="12sp"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
+
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
+        <!-- ── 操作按钮 ───────────────────────────────────────────────── -->
         <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_apply_patch"
                 android:layout_width="0dp"
@@ -136,7 +256,7 @@
                 android:text="应用补丁"
                 app:layout_constraintEnd_toStartOf="@id/btn_clean_patch"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/text_path_hint" />
+                app:layout_constraintTop_toBottomOf="@id/card_patch_info" />
 
         <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_clean_patch"
@@ -148,13 +268,11 @@
                 android:text="清除补丁"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/btn_apply_patch"
-                app:layout_constraintTop_toBottomOf="@id/text_path_hint" />
+                app:layout_constraintTop_toBottomOf="@id/card_patch_info" />
 
-        <!-- 使用说明 -->
-        <View
-                android:id="@+id/divider3"
-                android:layout_width="0dp"
-                android:layout_height="1dp"
+        <!-- ── 操作指引 ───────────────────────────────────────────────── -->
+        <View android:id="@+id/divider3"
+                android:layout_width="0dp" android:layout_height="1dp"
                 android:layout_marginTop="20dp"
                 android:background="?attr/colorControlHighlight"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -177,13 +295,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:lineSpacingExtra="4dp"
-                android:text="1. 正常 assembleRelease 构建 base APK\n2. 修改代码（如改文字、修 Bug）\n3. 在 tinker.gradle 中填写 baseApkDir\n4. 执行 ./gradlew tinkerPatchRelease\n5. adb push app/build/outputs/patch/... /sdcard/patch_signed.apk\n6. 点击「应用补丁」→ 重启 App 即可生效"
+                android:paddingBottom="24dp"
+                android:text="1. assembleRelease 构建 base APK 并安装\n2. 修改代码后执行 tinkerPatchRelease 生成补丁\n3. 通过「本地选择」或「粘贴 URL」选取补丁\n4. 点击「应用补丁」→ App 重启后生效"
                 android:textSize="13sp"
+                app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/text_guide_label"
-                app:layout_constraintBottom_toBottomOf="parent"
-                android:paddingBottom="16dp" />
+                app:layout_constraintTop_toBottomOf="@id/text_guide_label" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

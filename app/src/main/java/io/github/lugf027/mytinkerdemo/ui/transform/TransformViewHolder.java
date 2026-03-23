@@ -18,7 +18,7 @@ public class TransformViewHolder extends RecyclerView.ViewHolder {
 
     public void onBind(@NonNull TransformItemData item) {
         mBinding.textViewItemTransform.setText(item.title);
-        mBinding.textViewItemTransformSubtitle.setText("subText " + item.title);
+        mBinding.textViewItemTransformSubtitle.setText("subText 17:40:" + item.title);
         mBinding.imageViewItemTransform.setImageDrawable(
                 ResourcesCompat.getDrawable(mBinding.imageViewItemTransform.getResources(), item.avatarResId, null));
     }
