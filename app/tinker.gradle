@@ -11,7 +11,7 @@
 // 【制作补丁时必填】将此值改为 bakApk/ 下对应的目录名，例如 "2026-03-20_14-30"
 // 首次编译（仅出 base APK）时保持空字符串即可，不影响正常构建
 // ─────────────────────────────────────────────────────────────────────────────
-ext.baseApkDir = ""
+ext.baseApkDir = "2026-03-23_14-22"
 
 // ── 辅助：根据 baseApkDir 计算路径；目录为空时返回 "" 跳过差分 ─────────────────
 def bakApkFile(String name) {
@@ -23,7 +23,9 @@ def bakApkFile(String name) {
 tinkerPatch {
     oldApk        = bakApkFile("app-release.apk")
     ignoreWarning = false
-    useSign       = false
+    // useSign = true 时，补丁签名自动继承 buildTypes.release.signingConfig
+    // 与 build.gradle.kts 中 releaseWithDebugKey（debug.keystore）保持一致
+    useSign       = true
 
     buildConfig {
         applyMapping         = bakApkFile("app-release-mapping.txt")
@@ -58,9 +60,8 @@ tinkerPatch {
         configField("patchVersion", "1.0")
     }
 
-    sevenZip {
-        zipArtifact = "com.tencent.mm:SevenZip:1.1.10"
-    }
+    // sevenZip 块已移除：com.tencent.mm:SevenZip 仅托管于已关闭的 JCenter，无法解析。
+    // 不配置时 Tinker 自动使用标准 zip，补丁功能完全正常，体积略大（通常差距在 KB 级别）。
 }
 
 // ── 手动备份任务：assembleRelease 后执行此任务保存 base APK ───────────────────
@@ -94,13 +95,22 @@ tasks.register("tinkerBackup") {
             println "[Tinker Backup] mapping → ${backupDir}/app-release-mapping.txt"
         }
 
-        // 备份 R.txt（尝试多个 AGP 中间产物路径）
+        // 备份 R.txt（AGP 8.x 路径：runtime_symbol_list/release/<taskName>/R.txt）
         def rCandidates = [
+            // AGP 8.x
+            "${project.buildDir}/intermediates/runtime_symbol_list/release/processReleaseResources/R.txt",
+            // AGP 7.x fallback
             "${project.buildDir}/intermediates/symbols/release/R.txt",
             "${project.buildDir}/intermediates/symbol_list/release/R.txt",
-            "${project.buildDir}/intermediates/runtime_symbol_list/release/R.txt"
         ]
         def rFile = rCandidates.collect { file(it) }.find { it.exists() }
+        // 如果固定路径找不到，就在 runtime_symbol_list/release/ 下递归查找
+        if (!rFile) {
+            def searchDir = file("${project.buildDir}/intermediates/runtime_symbol_list/release")
+            if (searchDir.exists()) {
+                rFile = searchDir.listFiles()?.collect { new File(it, "R.txt") }?.find { it.exists() }
+            }
+        }
         if (rFile) {
             copy { from rFile; into backupDir; rename { "app-release-R.txt" } }
             println "[Tinker Backup] R.txt → ${backupDir}/app-release-R.txt"

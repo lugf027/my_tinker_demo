@@ -32,7 +32,8 @@ public final class TinkerManager {
 
     private static final String TAG = "TinkerManager";
 
-    private TinkerManager() {}
+    private TinkerManager() {
+    }
 
     // ── 安装 ──────────────────────────────────────────────────────────────
 
@@ -62,7 +63,7 @@ public final class TinkerManager {
      * <p>补丁合成在独立进程中异步进行，合成成功后需要重启 App 才能生效。
      * 可通过 {@link ResultServiceImpl} 监听结果。
      *
-     * @param context  Context
+     * @param context Context
      * @param patchPath 补丁 .apk 文件的绝对路径
      */
     public static void applyPatch(Context context, String patchPath) {
@@ -77,6 +78,7 @@ public final class TinkerManager {
             Log.e(TAG, "applyPatch: patch file not found at " + patchPath);
             return;
         }
+        Log.i(TAG, "applyPatch: " + patchFile.getAbsolutePath());
         TinkerInstaller.onReceiveUpgradePatch(context, patchPath);
         showToast(context, "补丁加载中，合成成功后重启即可生效");
     }
@@ -104,12 +106,18 @@ public final class TinkerManager {
      */
     public static String getPatchInfo(Context context) {
         if (!Tinker.isTinkerInstalled()) {
+            Log.w(TAG, "getPatchInfo invalid: !Tinker.isTinkerInstalled()");
             return "Tinker 未安装";
         }
         Tinker tinker = Tinker.with(context);
         if (tinker == null) {
+            Log.w(TAG, "getPatchInfo invalid: Tinker.with(context) == null");
             return "Tinker 实例为 null";
         }
+        Log.i(TAG, "getPatchInfo isTinkerLoaded: " + tinker.isTinkerLoaded() +
+                " PatchDirectory: " + tinker.getPatchDirectory() +
+                " PatchInfoFile: " + tinker.getPatchInfoFile());
+
         StringBuilder sb = new StringBuilder();
         sb.append("Tinker 已安装\n");
         sb.append("补丁已加载：").append(tinker.isTinkerLoaded()).append("\n");

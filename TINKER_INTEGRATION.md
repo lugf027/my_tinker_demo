@@ -40,7 +40,7 @@
 | `gradle/libs.versions.toml` | 修改 | AGP 降至 `8.9.3`；新增 Tinker 版本 `1.9.15.1`、lib/anno/plugin 声明 |
 | `settings.gradle.kts` | 修改 | 添加 `resolutionStrategy`，将 `com.tencent.tinker.patch` 插件 ID 映射到 Maven artifact |
 | `build.gradle.kts`（根） | 修改 | 引入 `tinker.patch` 插件（`apply false`） |
-| `app/build.gradle.kts` | 修改 | 应用插件、添加依赖、注入 `TINKER_ID`、引入 `tinker.gradle` |
+| `app/build.gradle.kts` | 修改 | 应用插件、添加依赖、配置签名、注入 `TINKER_ID`、引入 `tinker.gradle` |
 | `app/tinker.gradle` | **新增** | Tinker 补丁构建全量配置（dex/res/lib 策略、备份任务） |
 | `app/src/main/AndroidManifest.xml` | 修改 | 指定 `android:name=".MyApplication"`；注册 `TinkerPatchService`（含 `tools:replace`） |
 | `app/proguard-rules.pro` | 修改 | 添加 Tinker 混淆保留规则 |
@@ -96,12 +96,26 @@ plugins {
 }
 
 android {
+    signingConfigs {
+        // 本地开发用 debug keystore 签名 release 包，方便 adb install
+        // 生产环境请替换为正式 keystore
+        create("releaseWithDebugKey") {
+            storeFile     = file("${System.getProperty("user.home")}/.android/debug.keystore")
+            storePassword = "android"
+            keyAlias      = "androiddebugkey"
+            keyPassword   = "android"
+        }
+    }
+
     buildTypes {
         debug {
             manifestPlaceholders["TINKER_ID"] = "debug-${defaultConfig.versionName}"
         }
         release {
+            isMinifyEnabled = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             manifestPlaceholders["TINKER_ID"] = defaultConfig.versionName.toString()
+            signingConfig = signingConfigs.getByName("releaseWithDebugKey")
         }
     }
 }
@@ -114,6 +128,8 @@ dependencies {
 apply(from = "tinker.gradle") // 补丁构建配置
 ```
 
+> **签名说明**：release APK 必须签名才能安装。`useSign = true` 时，补丁包签名自动继承 `buildTypes.release.signingConfig`，无需在 `tinker.gradle` 中重复配置。
+
 ### 3.4 补丁构建配置（`app/tinker.gradle`）
 
 核心配置项：
@@ -124,7 +140,7 @@ ext.baseApkDir = ""   // 例如 "2026-03-20_14-30"
 
 tinkerPatch {
     oldApk     = bakApkFile("app-release.apk")
-    useSign    = false
+    useSign    = true   // 补丁签名自动继承 buildTypes.release.signingConfig
 
     buildConfig {
         tinkerId             = "${project.android.defaultConfig.versionName}"
@@ -230,7 +246,7 @@ ext.baseApkDir = "2026-03-20_14-30"  // 改为你的实际目录名
 补丁输出位置：
 
 ```
-app/build/outputs/tinkerPatch/release/
+app/build/outputs/apk/tinkerPatch/release/
 ├── patch_signed_7zip.apk   # 7zip 压缩（体积更小，推荐）
 └── patch_signed.apk        # 标准签名包
 ```
@@ -238,7 +254,7 @@ app/build/outputs/tinkerPatch/release/
 ### 第七步：推送补丁到设备
 
 ```bash
-adb push app/build/outputs/tinkerPatch/release/patch_signed.apk /sdcard/patch_signed.apk
+adb push app/build/outputs/apk/tinkerPatch/release/app-release-patch_signed.apk /sdcard/Downloads/patch_signed.apk
 ```
 
 ### 第八步：在 App 内应用补丁
@@ -300,7 +316,8 @@ Settings 页面提供了完整的热修复演示 UI：
 | **versionCode 必须一致** | 补丁只能应用于完全相同 `versionCode` 的 base APK |
 | **tinkerId 必须一致** | 补丁包的 `tinkerId` 必须与 base APK 中写入的完全相同 |
 | **不支持的变更** | AndroidManifest 修改、四大组件增删、SO 新增均不支持热修复 |
-| **`MyApplication` 禁止手动创建** | 该类由注解处理器在编译时自动生成，手动创建会导致冲突 |
+| **release APK 必须签名** | 未签名的 APK 无法安装（`INSTALL_PARSE_FAILED_NO_CERTIFICATES`）；本项目复用 debug.keystore，生产环境须换正式 keystore |
+| **补丁与 base APK 签名必须一致** | `useSign = true` 时 Tinker 自动校验，签名不一致则补丁拒绝加载 |
 | **混淆开启时** | `applyMapping` 必须指向正确的 `mapping.txt`，否则补丁合成失败 |
 | **生产环境建议** | 补丁应从自有服务端下发，本 Demo 使用 `adb push` 模拟本地加载 |
 | **进程隔离** | `TinkerPatchService` 运行在 `:tinker_patch` 独立进程，合成失败不影响主进程 |

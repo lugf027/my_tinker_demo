@@ -9,17 +9,17 @@ import io.github.lugf027.mytinkerdemo.databinding.ItemTransformBinding;
 
 public class TransformViewHolder extends RecyclerView.ViewHolder {
 
-    private final ImageView imageView;
-    private final TextView textView;
+    private final ItemTransformBinding mBinding;
 
     public TransformViewHolder(ItemTransformBinding binding) {
         super(binding.getRoot());
-        imageView = binding.imageViewItemTransform;
-        textView = binding.textViewItemTransform;
+        mBinding = binding;
     }
 
     public void onBind(@NonNull TransformItemData item) {
-        textView.setText(item.title);
-        imageView.setImageDrawable(ResourcesCompat.getDrawable(imageView.getResources(), item.avatarResId, null));
+        mBinding.textViewItemTransform.setText(item.title);
+        mBinding.textViewItemTransformSubtitle.setText("subText " + item.title);
+        mBinding.imageViewItemTransform.setImageDrawable(
+                ResourcesCompat.getDrawable(mBinding.imageViewItemTransform.getResources(), item.avatarResId, null));
     }
 }

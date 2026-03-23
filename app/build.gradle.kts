@@ -17,16 +17,26 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        // 本地开发/演示用 debug keystore 对 release 包签名，方便直接 adb install
+        // 生产环境请替换为正式 keystore
+        create("releaseWithDebugKey") {
+            storeFile = file("${System.getProperty("user.home")}/.android/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         debug {
-            // Tinker 要求每个构建变体都设置 TINKER_ID，用于标识 base APK 版本
-            // debug 构建使用固定值，release 构建建议使用 git commit hash 或 versionName
             manifestPlaceholders["TINKER_ID"] = "debug-${defaultConfig.versionName}"
         }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             manifestPlaceholders["TINKER_ID"] = defaultConfig.versionName.toString()
+            signingConfig = signingConfigs.getByName("releaseWithDebugKey")
         }
     }
     compileOptions {
